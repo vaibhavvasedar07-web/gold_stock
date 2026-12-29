@@ -1,342 +1,261 @@
 import pandas as pd
 import requests
 import streamlit as st
-import streamlit.components.v1 as components
 
 API = "http://127.0.0.1:8000"
 
 st.set_page_config(
     page_title="XAU // NEXUS — Gold Predictor",
-    page_icon="⚡",
+    page_icon="◈",
     layout="wide",
     initial_sidebar_state="collapsed",
 )
 
-# 1. Inject Neon Blue & Green Futuristic CSS + Cyber Grid Background
+# Modern Fintech / Trading Terminal CSS
 st.markdown(
     """
     <style>
-    @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@400;600;700&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Space+Grotesk:wght@600;700&display=swap');
 
-    /* Deep cyber blue-green dark background with subtle neon grid */
+    /* Clean dark obsidian base with subtle ambient radial glow */
     .stApp {
-        background-color: #02080d;
+        background-color: #080b10;
         background-image:
-            radial-gradient(circle at 18% 22%, rgba(0, 212, 255, 0.14) 0%, transparent 45%),
-            radial-gradient(circle at 82% 78%, rgba(0, 255, 136, 0.12) 0%, transparent 45%),
-            linear-gradient(rgba(0, 212, 255, 0.04) 1px, transparent 1px),
-            linear-gradient(90deg, rgba(0, 255, 136, 0.04) 1px, transparent 1px);
-        background-size: 100% 100%, 100% 100%, 42px 42px, 42px 42px;
-        color: #d8fbff;
-        font-family: 'Rajdhani', sans-serif;
+            radial-gradient(circle at 12% 10%, rgba(0, 212, 255, 0.07) 0%, transparent 42%),
+            radial-gradient(circle at 88% 85%, rgba(0, 255, 136, 0.06) 0%, transparent 42%);
+        color: #e6edf3;
+        font-family: 'Inter', sans-serif;
     }
 
-    /* Hide default Streamlit header/footer clutter */
+    /* Hide default Streamlit chrome */
     #MainMenu, footer, header {
         visibility: hidden;
     }
 
-    /* Keep Streamlit content layered above the interactive canvas */
     .block-container {
-        position: relative;
-        z-index: 2;
-        padding-top: 2rem;
+        padding-top: 1.75rem;
+        padding-bottom: 2rem;
+        max-width: 1380px;
     }
 
-    /* Futuristic glowing neon blue & green title */
-    .cyber-title {
-        font-family: 'Orbitron', sans-serif;
-        font-size: 3.1rem;
-        font-weight: 900;
+    /* Top Header Bar */
+    .terminal-header {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        padding-bottom: 1rem;
+        margin-bottom: 1.5rem;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .brand-title {
+        font-family: 'Space Grotesk', sans-serif;
+        font-size: 1.75rem;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        color: #f0f6fc;
+    }
+
+    .brand-accent {
+        color: #00d4ff;
+    }
+
+    .brand-sub {
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 0.8rem;
+        color: #8b949e;
+        letter-spacing: 0.04em;
         text-transform: uppercase;
-        letter-spacing: 4px;
-        text-align: center;
-        background: linear-gradient(90deg, #00d4ff, #00ff88, #0099ff, #00ff88, #00d4ff);
-        background-size: 300% auto;
-        -webkit-background-clip: text;
-        -webkit-text-fill-color: transparent;
-        animation: neonShift 5s linear infinite;
-        filter: drop-shadow(0 0 18px rgba(0, 255, 136, 0.4));
-        margin-bottom: 0.2rem;
     }
 
-    .cyber-subtitle {
-        font-family: 'Rajdhani', sans-serif;
-        text-align: center;
-        color: #7effc4;
-        font-size: 1.15rem;
-        letter-spacing: 4px;
-        text-transform: uppercase;
-        margin-bottom: 2rem;
-        opacity: 0.9;
-    }
-
-    @keyframes neonShift {
-        0% { background-position: 0% center; }
-        100% { background-position: 300% center; }
-    }
-
-    /* Glassmorphism Neon Blue/Green Form Card */
+    /* Matte Slate Form Card */
     [data-testid="stForm"] {
-        background: rgba(3, 15, 24, 0.72);
-        backdrop-filter: blur(14px);
-        -webkit-backdrop-filter: blur(14px);
-        border: 1px solid rgba(0, 212, 255, 0.5);
-        border-radius: 18px;
-        padding: 1.8rem;
-        box-shadow: 0 0 28px rgba(0, 212, 255, 0.16), inset 0 0 22px rgba(0, 255, 136, 0.08);
-        transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+        background-color: #0d1117;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 14px;
+        padding: 1.5rem;
     }
 
-    [data-testid="stForm"]:hover {
-        box-shadow: 0 0 38px rgba(0, 255, 136, 0.28), inset 0 0 26px rgba(0, 212, 255, 0.14);
-        border-color: #00ff88;
-    }
-
-    /* Inputs styling */
-    .stNumberInput label, .stSlider label {
-        font-family: 'Orbitron', sans-serif !important;
-        font-size: 0.8rem !important;
-        letter-spacing: 1.5px;
-        color: #00d4ff !important;
+    .panel-label {
+        font-family: 'Space Grotesk', sans-serif;
+        font-size: 0.9rem;
+        font-weight: 600;
+        color: #c9d1d9;
+        letter-spacing: 0.04em;
         text-transform: uppercase;
+        margin-bottom: 0.85rem;
+    }
+
+    /* Inputs */
+    .stNumberInput label, .stSlider label {
+        font-family: 'Inter', sans-serif !important;
+        font-size: 0.8rem !important;
+        font-weight: 500 !important;
+        color: #8b949e !important;
     }
 
     .stNumberInput input {
-        background-color: rgba(2, 10, 16, 0.92) !important;
-        color: #00ff88 !important;
-        border: 1px solid rgba(0, 212, 255, 0.45) !important;
-        border-radius: 10px !important;
-        font-family: 'Orbitron', sans-serif !important;
-        font-size: 1rem !important;
+        background-color: #080b10 !important;
+        color: #f0f6fc !important;
+        border: 1px solid rgba(255, 255, 255, 0.1) !important;
+        border-radius: 8px !important;
+        font-family: 'JetBrains Mono', monospace !important;
+        font-size: 0.95rem !important;
     }
 
-    /* Neon Blue -> Green Predict Button */
+    .stNumberInput input:focus {
+        border-color: #00d4ff !important;
+    }
+
+    /* Crisp Accent Submit Button */
     div.stFormSubmitButton > button {
         width: 100%;
         background: linear-gradient(90deg, #00d4ff, #00ff88);
-        color: #020a0e !important;
-        font-family: 'Orbitron', sans-serif !important;
-        font-weight: 800 !important;
-        font-size: 1.05rem !important;
-        letter-spacing: 2px;
+        color: #041016 !important;
+        font-family: 'Space Grotesk', sans-serif !important;
+        font-weight: 700 !important;
+        font-size: 0.95rem !important;
+        letter-spacing: 0.04em;
         text-transform: uppercase;
         border: none !important;
-        border-radius: 12px !important;
-        padding: 0.78rem 1.5rem !important;
-        box-shadow: 0 0 22px rgba(0, 212, 255, 0.55);
-        transition: all 0.25s ease !important;
-        margin-top: 0.8rem;
+        border-radius: 9px !important;
+        padding: 0.7rem 1.25rem !important;
+        margin-top: 0.75rem;
+        transition: opacity 0.2s ease, transform 0.15s ease;
     }
 
     div.stFormSubmitButton > button:hover {
-        transform: translateY(-2px) scale(1.01);
-        box-shadow: 0 0 34px rgba(0, 255, 136, 0.85), 0 0 20px rgba(0, 212, 255, 0.85);
-        background: linear-gradient(90deg, #00ff88, #00d4ff);
-        color: #010508 !important;
+        opacity: 0.92;
+        transform: translateY(-1px);
     }
 
-    /* Glowing Prediction HUD Box */
-    .hud-metric-card {
-        background: rgba(2, 16, 22, 0.82);
-        border: 1px solid #00ff88;
-        border-radius: 16px;
-        padding: 1.5rem;
-        text-align: center;
-        margin: 1.5rem 0;
-        box-shadow: 0 0 32px rgba(0, 255, 136, 0.28), inset 0 0 22px rgba(0, 212, 255, 0.14);
-        backdrop-filter: blur(12px);
+    /* KPI Card */
+    .kpi-card {
+        background-color: #0d1117;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 14px;
+        padding: 1.4rem 1.6rem;
+        margin-bottom: 1.15rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 1rem;
     }
 
-    .hud-label {
-        font-family: 'Orbitron', sans-serif;
-        font-size: 0.85rem;
-        letter-spacing: 3px;
-        color: #00d4ff;
+    .kpi-label {
+        font-family: 'Inter', sans-serif;
+        font-size: 0.78rem;
+        font-weight: 600;
+        color: #8b949e;
         text-transform: uppercase;
+        letter-spacing: 0.06em;
+        margin-bottom: 0.25rem;
     }
 
-    .hud-value {
-        font-family: 'Orbitron', sans-serif;
-        font-size: 3rem;
-        font-weight: 900;
-        color: #00ff88;
-        text-shadow: 0 0 22px rgba(0, 255, 136, 0.78);
-        margin-top: 0.3rem;
+    .kpi-value {
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 2.4rem;
+        font-weight: 700;
+        color: #f0f6fc;
+        line-height: 1.1;
     }
 
-    /* Section Headers */
-    .section-hud {
-        font-family: 'Orbitron', sans-serif;
-        font-size: 1.25rem;
-        letter-spacing: 2px;
+    .kpi-placeholder {
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 1.05rem;
+        color: #6e7681;
+    }
+
+    /* Trader Signal Badges */
+    .signal-wrap {
+        text-align: right;
+    }
+
+    .signal-badge {
+        display: inline-block;
+        padding: 0.3rem 0.75rem;
+        border-radius: 999px;
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 0.78rem;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        margin-bottom: 0.35rem;
+    }
+
+    .badge-bullish {
+        background-color: rgba(0, 255, 136, 0.12);
         color: #00ff88;
-        text-shadow: 0 0 12px rgba(0, 255, 136, 0.55);
-        margin-top: 2rem;
-        margin-bottom: 0.5rem;
-        text-transform: uppercase;
+        border: 1px solid rgba(0, 255, 136, 0.3);
+    }
+
+    .badge-bearish {
+        background-color: rgba(255, 77, 94, 0.12);
+        color: #ff4d5e;
+        border: 1px solid rgba(255, 77, 94, 0.3);
+    }
+
+    .badge-neutral {
+        background-color: rgba(139, 148, 158, 0.15);
+        color: #c9d1d9;
+        border: 1px solid rgba(139, 148, 158, 0.3);
+    }
+
+    .delta-text {
+        font-family: 'JetBrains Mono', monospace;
+        font-size: 0.95rem;
+        font-weight: 600;
+    }
+
+    .delta-up { color: #00ff88; }
+    .delta-down { color: #ff4d5e; }
+    .delta-flat { color: #8b949e; }
+
+    /* Chart Container Card */
+    .chart-card-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 0.4rem;
     }
     </style>
     """,
     unsafe_allow_html=True,
 )
 
-# 2. Interactive Mouse-Motion Neon Blue & Green Particle Network + Spotlight
-components.html(
-    """
-    <script>
-    const parentDoc = window.parent.document;
-
-    // Remove older canvas/spotlight if Streamlit kept an old color theme
-    const oldCanvas = parentDoc.getElementById('neon-bg-canvas');
-    if (oldCanvas) oldCanvas.remove();
-    const oldSpot = parentDoc.getElementById('neon-spotlight');
-    if (oldSpot) oldSpot.remove();
-
-    const canvas = parentDoc.createElement('canvas');
-    canvas.id = 'neon-bg-canvas';
-    Object.assign(canvas.style, {
-        position: 'fixed',
-        top: '0',
-        left: '0',
-        width: '100vw',
-        height: '100vh',
-        zIndex: '0',
-        pointerEvents: 'none',
-    });
-    parentDoc.body.appendChild(canvas);
-
-    // Smooth neon blue/green cursor spotlight aura
-    const spotlight = parentDoc.createElement('div');
-    spotlight.id = 'neon-spotlight';
-    Object.assign(spotlight.style, {
-        position: 'fixed',
-        width: '440px',
-        height: '440px',
-        borderRadius: '50%',
-        background: 'radial-gradient(circle, rgba(0,255,136,0.16) 0%, rgba(0,212,255,0.10) 40%, rgba(0,0,0,0) 70%)',
-        transform: 'translate(-50%, -50%)',
-        pointerEvents: 'none',
-        zIndex: '1',
-        transition: 'left 0.06s linear, top 0.06s linear',
-    });
-    parentDoc.body.appendChild(spotlight);
-
-    const ctx = canvas.getContext('2d');
-    let width = canvas.width = window.parent.innerWidth;
-    let height = canvas.height = window.parent.innerHeight;
-    let mouse = { x: width / 2, y: height / 2, active: false };
-
-    window.parent.addEventListener('resize', () => {
-        width = canvas.width = window.parent.innerWidth;
-        height = canvas.height = window.parent.innerHeight;
-    });
-
-    parentDoc.addEventListener('mousemove', (e) => {
-        mouse.x = e.clientX;
-        mouse.y = e.clientY;
-        mouse.active = true;
-        spotlight.style.left = e.clientX + 'px';
-        spotlight.style.top = e.clientY + 'px';
-    });
-
-    const colors = ['#00d4ff', '#00ff88', '#0099ff'];
-    const particles = Array.from({ length: 70 }, () => ({
-        x: Math.random() * width,
-        y: Math.random() * height,
-        vx: (Math.random() - 0.5) * 0.75,
-        vy: (Math.random() - 0.5) * 0.75,
-        radius: Math.random() * 2.2 + 1,
-        color: colors[Math.floor(Math.random() * colors.length)]
-    }));
-
-    function animate() {
-        ctx.clearRect(0, 0, width, height);
-
-        for (let i = 0; i < particles.length; i++) {
-            const p = particles[i];
-            p.x += p.vx;
-            p.y += p.vy;
-
-            if (p.x < 0 || p.x > width) p.vx *= -1;
-            if (p.y < 0 || p.y > height) p.vy *= -1;
-
-            // Connect & gently pull particles toward mouse cursor
-            if (mouse.active) {
-                const dx = mouse.x - p.x;
-                const dy = mouse.y - p.y;
-                const dist = Math.sqrt(dx * dx + dy * dy);
-                if (dist < 180) {
-                    ctx.beginPath();
-                    ctx.strokeStyle = `rgba(0, 255, 136, ${(1 - dist / 180) * 0.6})`;
-                    ctx.lineWidth = 1.2;
-                    ctx.moveTo(p.x, p.y);
-                    ctx.lineTo(mouse.x, mouse.y);
-                    ctx.stroke();
-
-                    p.x += dx * 0.008;
-                    p.y += dy * 0.008;
-                }
-            }
-
-            // Draw glowing node
-            ctx.beginPath();
-            ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
-            ctx.fillStyle = p.color;
-            ctx.shadowBlur = 14;
-            ctx.shadowColor = p.color;
-            ctx.fill();
-            ctx.shadowBlur = 0;
-
-            // Connect nearby particles with neon blue lines
-            for (let j = i + 1; j < particles.length; j++) {
-                const p2 = particles[j];
-                const dx = p.x - p2.x;
-                const dy = p.y - p2.y;
-                const dist = Math.sqrt(dx * dx + dy * dy);
-                if (dist < 125) {
-                    ctx.beginPath();
-                    ctx.strokeStyle = `rgba(0, 212, 255, ${(1 - dist / 125) * 0.28})`;
-                    ctx.lineWidth = 0.75;
-                    ctx.moveTo(p.x, p.y);
-                    ctx.lineTo(p2.x, p2.y);
-                    ctx.stroke();
-                }
-            }
-        }
-        requestAnimationFrame(animate);
-    }
-    animate();
-    </script>
-    """,
-    height=0,
-)
-
-# 3. Header
-st.markdown('<div class="cyber-title">XAU // NEXUS</div>', unsafe_allow_html=True)
+# Header Bar
 st.markdown(
-    '<div class="cyber-subtitle">Real-Time XAU/USD Forecasting Engine • Live Telemetry</div>',
+    """
+    <div class="terminal-header">
+        <div>
+            <span class="brand-title">XAU <span class="brand-accent">//</span> NEXUS</span>
+        </div>
+        <div class="brand-sub">Gold Spot (XAU/USD) Forecast Terminal</div>
+    </div>
+    """,
     unsafe_allow_html=True,
 )
 
-# 4. Centered Prediction Console
-left_pad, main_col, right_pad = st.columns([1, 2.6, 1])
+# Side-by-Side Dashboard Layout
+left_col, right_col = st.columns([1.05, 2.15], gap="large")
 
-with main_col:
+with left_col:
+    st.markdown('<div class="panel-label">Market Inputs</div>', unsafe_allow_html=True)
     with st.form("predict_form"):
-        col1, col2 = st.columns(2)
-        with col1:
-            open_price = st.number_input("Open ($)", min_value=1.0, value=2027.4, step=0.1)
-            high_price = st.number_input("High ($)", min_value=1.0, value=2041.9, step=0.1)
-        with col2:
-            low_price = st.number_input("Low ($)", min_value=1.0, value=2022.2, step=0.1)
-            volume = st.number_input("Volume", min_value=0.0, value=166078.0, step=100.0)
-        submitted = st.form_submit_button("⚡ Execute XAU Forecast")
+        c1, c2 = st.columns(2)
+        with c1:
+            open_price = st.number_input("Open ($)", min_value=1.0, value=2027.40, step=0.10, format="%.2f")
+            high_price = st.number_input("High ($)", min_value=1.0, value=2041.90, step=0.10, format="%.2f")
+        with c2:
+            low_price = st.number_input("Low ($)", min_value=1.0, value=2022.20, step=0.10, format="%.2f")
+            volume = st.number_input("Volume", min_value=0.0, value=166078.0, step=100.0, format="%.0f")
+
+        submitted = st.form_submit_button("Run XAU Forecast")
 
     if submitted:
         st.session_state.pop("prediction", None)
         try:
-            with st.spinner("Running XAU // NEXUS neural inference..."):
+            with st.spinner("Calculating forecast..."):
                 response = requests.post(
                     API + "/predict",
                     json={
@@ -348,40 +267,75 @@ with main_col:
                     timeout=15,
                 )
                 response.raise_for_status()
-                st.session_state["prediction"] = response.json()
+                st.session_state["prediction"] = {
+                    "predicted_close": float(response.json()["predicted_close"]),
+                    "open": float(open_price),
+                }
         except requests.RequestException:
             st.error("API Offline — start FastAPI with: python -m uvicorn main:app --reload")
 
+with right_col:
+    # Prediction KPI Card with Bullish / Bearish Delta Badge
     if "prediction" in st.session_state:
         pred = st.session_state["prediction"]["predicted_close"]
+        ref_open = st.session_state["prediction"]["open"]
+        diff = pred - ref_open
+        pct = (diff / ref_open) * 100 if ref_open > 0 else 0.0
+
+        if diff > 0.01:
+            badge_cls, badge_txt, delta_cls, sign = "badge-bullish", "BULLISH", "delta-up", "+"
+        elif diff < -0.01:
+            badge_cls, badge_txt, delta_cls, sign = "badge-bearish", "BEARISH", "delta-down", ""
+        else:
+            badge_cls, badge_txt, delta_cls, sign = "badge-neutral", "NEUTRAL", "delta-flat", ""
+
         st.markdown(
             f"""
-            <div class="hud-metric-card">
-                <div class="hud-label">XAU/USD Predicted Close</div>
-                <div class="hud-value">${pred:,.2f}</div>
+            <div class="kpi-card">
+                <div>
+                    <div class="kpi-label">Predicted XAU/USD Close</div>
+                    <div class="kpi-value">${pred:,.2f}</div>
+                </div>
+                <div class="signal-wrap">
+                    <div class="signal-badge {badge_cls}">{badge_txt}</div>
+                    <div class="delta-text {delta_cls}">{sign}${diff:,.2f} ({sign}{pct:.2f}%) vs Open</div>
+                </div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+    else:
+        st.markdown(
+            """
+            <div class="kpi-card">
+                <div>
+                    <div class="kpi-label">Predicted XAU/USD Close</div>
+                    <div class="kpi-placeholder">Enter OHLCV inputs and click Run XAU Forecast</div>
+                </div>
             </div>
             """,
             unsafe_allow_html=True,
         )
 
-# 5. Historical Market Chart
-st.markdown('<div class="section-hud">// Historical Telemetry Matrix</div>', unsafe_allow_html=True)
-days = st.slider("Time Horizon (Days)", min_value=30, max_value=500, value=120, step=10)
+    # Historical Price Chart + Horizon Slider
+    st.markdown('<div class="panel-label">Price History</div>', unsafe_allow_html=True)
+    days = st.slider("Time Horizon (Days)", min_value=30, max_value=500, value=120, step=10)
 
-try:
-    hist_resp = requests.get(f"{API}/history?limit={days}", timeout=15)
-    hist_resp.raise_for_status()
-    hist_df = pd.DataFrame(hist_resp.json())
-    hist_df["Date"] = pd.to_datetime(hist_df["Date"])
-    chart_df = hist_df.set_index("Date")[["Close"]].copy()
+    try:
+        hist_resp = requests.get(f"{API}/history?limit={days}", timeout=15)
+        hist_resp.raise_for_status()
+        hist_df = pd.DataFrame(hist_resp.json())
+        hist_df["Date"] = pd.to_datetime(hist_df["Date"])
+        chart_df = hist_df.set_index("Date")[["Close"]].copy()
 
-    if "prediction" in st.session_state:
-        next_date = chart_df.index.max() + pd.Timedelta(days=1)
-        chart_df.loc[next_date, "Predicted Close"] = st.session_state["prediction"]["predicted_close"]
+        if "prediction" in st.session_state:
+            next_date = chart_df.index.max() + pd.Timedelta(days=1)
+            chart_df.loc[next_date, "Predicted Close"] = st.session_state["prediction"]["predicted_close"]
 
-    st.line_chart(
-        chart_df,
-        color=["#00d4ff", "#00ff88"] if "Predicted Close" in chart_df.columns else ["#00d4ff"],
-    )
-except requests.RequestException:
-    st.warning("Historical telemetry offline — make sure FastAPI is running on http://127.0.0.1:8000.")
+        st.line_chart(
+            chart_df,
+            color=["#00d4ff", "#00ff88"] if "Predicted Close" in chart_df.columns else ["#00d4ff"],
+            height=340,
+        )
+    except requests.RequestException:
+        st.warning("Historical data offline — make sure FastAPI is running on http://127.0.0.1:8000.")
